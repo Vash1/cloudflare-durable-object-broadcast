@@ -1,0 +1,16 @@
+name = "color-sync"
+main = "src/index.ts"
+compatibility_date = "2024-12-05"
+
+rules = [
+  { type = "Text", globs = ["**/*.html"] }
+]
+
+[durable_objects]
+bindings = [
+  { name = "COLOR_BROADCASTER", class_name = "ColorBroadcaster" }
+]
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ColorBroadcaster"]

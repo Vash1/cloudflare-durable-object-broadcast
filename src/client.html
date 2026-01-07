@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Color Sync</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#000;min-height:100vh;font-family:monospace}
+#status{position:fixed;top:10px;left:10px;color:#fff;font-size:14px;background:rgba(0,0,0,0.5);padding:4px 8px}
+</style>
+</head>
+<body>
+<div id="status">Connecting...</div>
+<script>
+const WS_URL = "wss://color-sync.deal-6e5.workers.dev/ws";
+const status = document.getElementById("status");
+let latencyMs = 0;
+let clockOffset = 0;
+
+function updateStatus(state) {
+  status.textContent = state + " | " + Math.round(latencyMs) + "ms";
+}
+
+function connect() {
+  const ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => updateStatus("Connected");
+  ws.onclose = () => {
+    status.textContent = "Reconnecting...";
+    setTimeout(connect, 1000);
+  };
+  ws.onerror = () => {};
+
+  ws.onmessage = (e) => {
+    const now = Date.now();
+    const msg = JSON.parse(e.data);
+
+    if (msg.type === "ping") {
+      ws.send(JSON.stringify({ type: "pong", ts: msg.ts }));
+    }
+
+    if (msg.type === "latency") {
+      latencyMs = msg.latency_ms;
+      clockOffset = msg.server_time - now + latencyMs;
+      updateStatus("Connected");
+    }
+
+    if (msg.type === "color") {
+      const serverNow = now + clockOffset;
+      const delay = msg.effective_at - serverNow;
+      setTimeout(() => {
+        document.body.style.background = "#" + msg.color;
+      }, Math.max(0, delay));
+    }
+  };
+}
+
+connect();
+</script>
+</body>
+</html>
